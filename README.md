@@ -25,7 +25,7 @@ Requires Node.js on `PATH` (the hooks and skill scripts are zero-dependency `.mj
 .claude-plugin/
   plugin.json          plugin manifest (name: ad)
   marketplace.json     marketplace manifest (name: ad-harness)
-skills/                the 23 skills, invoked as /ad:<skill>
+skills/                the 24 skills, invoked as /ad:<skill>
 agents/                ad:fresh-context-reviewer (/ad:review), ad:experiment-judge (/ad:experiment)
 hooks/hooks.json       session hooks (scripts in skills/hooks/scripts)
 .agentic/gates.json    example per-repository settings for the receipt gate
@@ -42,7 +42,7 @@ Skills reference their scripts through `${CLAUDE_PLUGIN_ROOT}`, which Claude Cod
 | Sharpen the ask | `/ad:grill-me`, `/ad:domain` (glossary) |
 | Plan | `/ad:spec`, `/ad:task`, `/ad:adr` |
 | Ground | `/ad:ground` (research before coding), `/ad:experiment` (measure competing approaches on a test set) |
-| Build | `/ad:tdd`, `/ad:diagnose` (hard bugs), `/ad:deepen` (refactor for depth) |
+| Build | `/ad:tdd`, `/ad:pair` (baby steps, owner reviews each one), `/ad:diagnose` (hard bugs), `/ad:deepen` (refactor for depth) |
 | Review | `/ad:review` (two-axis, fresh context) |
 | Land | `/ad:commit`, `/ad:pr`, `/ad:merge` |
 | Project docs | `/ad:bootstrap` (AGENTS.md / CLAUDE.md), `/ad:architecture`, `/ad:guidelines`, `/ad:drift` |
@@ -51,6 +51,7 @@ Skills reference their scripts through `${CLAUDE_PLUGIN_ROOT}`, which Claude Cod
 Typical routes:
 
 - New feature: `/ad:grill-me` → `/ad:spec` → `/ad:task` → `/ad:ground` → `/ad:tdd` → `/ad:review`
+- Hard-to-spec feature: agree the direction (plan mode or `/ad:task`) → `/ad:pair` (wrapping `/ad:tdd`) → `/ad:review` → `/ad:commit`
 - Bug: `/ad:diagnose` → regression test → `/ad:review`
 - Ship: `/ad:commit` → `/ad:pr` → `/ad:merge`
 - Compare approaches: `/ad:experiment` (scenarios, test set, metrics → per-case results → threshold iteration → your choice) → `/ad:task` to adopt it
@@ -65,6 +66,7 @@ The hooks are active in every session where the plugin is enabled. Don't also co
 | `Stop` | `handoff-nudge.mjs` | Suggests `/ad:handoff` once per long session |
 | `PostToolUse` (Edit/Write) | `artifact-gate.mjs` | Validates `GROUND-` records under `doc/research/` |
 | `PostToolUse` (Edit/Write) | `handoff-chip.mjs` | Reminds Claude to offer a resume chip after writing a handoff |
+| `PostToolUse` (edits and shells) | `pair-gate.mjs` | While `/ad:pair` is on, tells Claude to stop and show the step when the unreviewed diff passes the step limit |
 | `PreToolUse` (Bash/PowerShell) | `command-guard.mjs` | Blocks killing processes by name and `check; git commit` chains |
 | `PreToolUse` (Bash) | `sequence-gate.mjs` | Logs only: records whether a push or PR had a passing gate run and review |
 

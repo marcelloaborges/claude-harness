@@ -1,7 +1,7 @@
 ---
 name: hooks
 description: 'Scaffold deterministic quality gates: git hooks fitted to the stack plus session hooks. Use to wire hooks, set up quality gates, or stop --no-verify bypasses.'
-summary: Scaffold deterministic quality gates — pre-commit + pre-push, runner detected from stack signals — plus a Claude Code session-lifecycle tier (a Stop handoff nudge, a UserPromptSubmit workflow checkpoint, a PostToolUse artifact gate and handoff-chip reminder, and PreToolUse receipt and command guards).
+summary: Scaffold deterministic quality gates — pre-commit + pre-push, runner detected from stack signals — plus a Claude Code session-lifecycle tier (a Stop handoff nudge, a UserPromptSubmit workflow checkpoint, a PostToolUse artifact gate, handoff-chip reminder and pair gate, and PreToolUse receipt and command guards).
 allowed-tools: Read, Write, Glob, Bash
 ---
 
@@ -89,7 +89,7 @@ If the user is wiring CI alongside hooks (GitHub Actions / GitLab CI / Circle), 
 
 ## Session-lifecycle hooks (Claude Code only)
 
-Steps 0–6 scaffold *git* hooks (they fire on commit / push). Claude Code also exposes *session-lifecycle* hooks that fire on agent events. This tier has six members, and they ship with the `ad` plugin (`hooks/hooks.json`): they are already active wherever the plugin is enabled. Never copy them into `.claude/settings.json`; that runs each one twice.
+Steps 0–6 scaffold *git* hooks (they fire on commit / push). Claude Code also exposes *session-lifecycle* hooks that fire on agent events. This tier has seven members, and they ship with the `ad` plugin (`hooks/hooks.json`): they are already active wherever the plugin is enabled. Never copy them into `.claude/settings.json`; that runs each one twice.
 
 What this skill still does for the tier, only when the user asks: explain a hook, turn one off through its environment variable, remove leftover pre-plugin wiring, and scaffold the repository side of the shadow receipt gate. Read [references/session-tier.md](references/session-tier.md) first; it holds each hook's contract and switches:
 
@@ -98,6 +98,7 @@ What this skill still does for the tier, only when the user asks: explain a hook
 - Workflow-checkpoint `UserPromptSubmit` hook
 - Artifact-validator `PostToolUse` gate
 - Handoff-chip `PostToolUse` reminder
+- Pair gate on `PostToolUse`
 - Shadow receipt gate on `PreToolUse`
 - Command guard on `PreToolUse`
 
@@ -109,7 +110,7 @@ Filesystem changes:
 - An updated `AGENTS.md` Quality Gates section (or appended if absent), naming the runner, the gates wired, the bootstrap command, and the no-bypass policy.
 - For the native-hooks fallback only: a `setup-hooks.sh` script the user runs after every clone.
 
-The skill does not execute the runner's install command. The skill does not write CI config. The git-hooks flow (Steps 0–6) does not configure agent-side session hooks — those ship with the `ad` plugin (the `Stop` handoff nudge, the `UserPromptSubmit` workflow checkpoint, the `PostToolUse` artifact-validator gate and handoff-chip reminder, the shadow `PreToolUse` receipt gate and the `PreToolUse` command guard); the only repository files the tier writes are the receipt gate's `.agentic/gate-run.mjs` copy, its wiring and its `.gitignore` line. Turning the shadow receipt gate into a blocking one, and any `Stop`-based repair loop, remain future scope.
+The skill does not execute the runner's install command. The skill does not write CI config. The git-hooks flow (Steps 0–6) does not configure agent-side session hooks — those ship with the `ad` plugin (the `Stop` handoff nudge, the `UserPromptSubmit` workflow checkpoint, the `PostToolUse` artifact-validator gate, handoff-chip reminder and pair gate, the shadow `PreToolUse` receipt gate and the `PreToolUse` command guard); the only repository files the tier writes are the receipt gate's `.agentic/gate-run.mjs` copy, its wiring and its `.gitignore` line. Turning the shadow receipt gate into a blocking one, and any `Stop`-based repair loop, remain future scope.
 
 A narrative document, so the documentation discipline rules apply at write time:
 

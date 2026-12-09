@@ -107,4 +107,5 @@ When the change is committed, the behaviors covered, the deepening that surfaced
 - `/ad:review main..HEAD` (or current scope) before merge. TDD verifies the implementation against tested behaviors; the review checks coupling, edge cases, spec drift the tests did not cover.
 - If the cycle surfaced a refactor opportunity larger than the GREEN-phase refactor allows: `/ad:deepen`, when the design friction is load-bearing.
 - If multiple tests fail in unexpected ways during the cycle (not the predicted RED for the new test): `/ad:diagnose` to investigate the regression before continuing the TDD loop.
+- If the owner wants to review each cycle as it lands: `/ad:pair`, with one TDD cycle per step.
 - If the work spans multiple sessions: `/ad:task` for explicit decomposition; cite this TDD run in the task `Notes`.
