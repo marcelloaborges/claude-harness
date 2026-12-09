@@ -9,15 +9,16 @@ Loaded on demand from `hooks/SKILL.md`. Each subsection is one hook of the tier.
 - Workflow-checkpoint `UserPromptSubmit` hook
 - Artifact-validator `PostToolUse` gate
 - Handoff-chip `PostToolUse` reminder
+- Pair gate on `PostToolUse`
 - Shadow receipt gate on `PreToolUse`
 - Command guard on `PreToolUse`
 
 
-Steps 0–6 scaffold *git* hooks (they fire on commit / push). Claude Code also exposes *session-lifecycle* hooks that fire on agent events. This tier has six members, and all six ship with the `ad` plugin.
+Steps 0–6 scaffold *git* hooks (they fire on commit / push). Claude Code also exposes *session-lifecycle* hooks that fire on agent events. This tier has seven members, and all seven ship with the `ad` plugin.
 
 ## Where the wiring lives
 
-The six hooks are declared in the plugin's `hooks/hooks.json` and run from `${CLAUDE_PLUGIN_ROOT}/skills/hooks/scripts/`. They are active in every session where the `ad` plugin is enabled; there is nothing to scaffold.
+The seven hooks are declared in the plugin's `hooks/hooks.json` and run from `${CLAUDE_PLUGIN_ROOT}/skills/hooks/scripts/`. They are active in every session where the `ad` plugin is enabled; there is nothing to scaffold.
 
 * **Never copy them into `.claude/settings.json`** (or `settings.local.json`, or user settings). Claude Code runs every matching hook from every source, so a copy runs each hook twice. If a project already carries this wiring from the pre-plugin layout (commands pointing at `.claude/skills/ad-hooks/scripts/...`), offer to remove those entries and show the exact JSON being removed before writing.
 * **Turning one off** is per hook, by environment variable: set it in the `env` block of the project's `.claude/settings.json` (shared) or `.claude/settings.local.json` (personal). The variables are listed under each hook below. Disabling the whole tier means disabling the plugin (`/plugin`).
@@ -67,6 +68,20 @@ Reminds the model to offer the one-click resume chip when a handoff file is writ
 * It is a **reminder, not a gate**: no validator, no evidence file, no exit 2, no decision object. Everything else is silent. `AD_HANDOFF_CHIP=0` silences it.
 
 Script: `scripts/handoff-chip.mjs` (Node, zero-dependency; it imports `artifact-gate.mjs` from the same directory).
+
+## Pair gate on `PostToolUse`
+
+Keeps `/ad:pair` steps small enough to review. While pairing is on, the unstaged diff is the work the owner has not reviewed yet; the gate measures it after each tool call and tells the model when a step passes the limit. Key facts:
+
+* It hangs off **`PostToolUse`** matched on **`Edit|Write|NotebookEdit|Bash|PowerShell`**: a shell can write files too.
+* **Pairing is a state file**, `<git dir>/ad-pair.json`, written and removed by `skills/pair/scripts/pair-state.mjs` (`start`, `status`, `go <n>`, `approve`, `stop`). No state file, no repository, or malformed stdin: silent, and git is never spawned. The file is per worktree and never inside the working tree.
+* **Measurement:** unstaged changes to tracked files (`git diff --numstat`) plus untracked, non-ignored files, counted as changed lines and files. The limit is the per-step limit (default 40 lines, 3 files) times the steps the owner allowed with `go <n>`.
+* **Over the limit**, it reports by **exit 2 with the message on stderr**, like the artifact gate: feedback, not enforcement. It warns once per diff (a hash of every path with its line count), so a read-only command over an unchanged diff stays silent and a change to any path or its line count warns again (a same-size rewrite of the same lines does not). Back under the limit, the warning resets. A git failure, or a failure to load `pair-state.mjs` (a guarded dynamic import), fails open.
+* **After the fact.** It measures after the tool ran, so it cannot stop one oversized edit; the skill tells the model to size each edit within the limit before making it.
+* **State writes are atomic** (temp file, then rename), and the gate re-reads the state before writing its warning marker, so a parallel hook cannot revert the owner's `go <n>` or `approve`.
+* `AD_PAIR_GATE=0` silences it.
+
+Script: `scripts/pair-gate.mjs` (Node, zero-dependency; it imports `skills/pair/scripts/pair-state.mjs`).
 
 ## Shadow receipt gate on `PreToolUse`
 

@@ -105,6 +105,7 @@ Each turn:
 - When the question is sharp and research-ready: `/ad:ground`.
 - When the technique is known and the ask is implementation-strategy choice: `/ad:ground`.
 - When the alternatives are sharp and need measuring on a test set: `/ad:experiment`.
+- When the direction is clear but the details will only show up in code: `/ad:pair`, and let each step's review settle them.
 - When the ask turned out to be "fix this bug": `/ad:diagnose`.
 - After capture: stay in `/ad:grill-me` to walk the next branch of the decision tree, or route out per above.
 - If the session spans multiple working days: `/ad:task` to capture the open branches as a tracked task.
